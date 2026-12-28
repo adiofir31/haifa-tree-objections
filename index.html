@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- The page has no way to send what is typed into it: it loads only its own files, makes no requests and has no forms. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>הגשת השגות לכריתות עצים</title>
 <meta name="claude:search" content="כלי להכנת השגה על רישיון לכריתת עצים בחיפה. בוחרים רישיון שפתוח להשגה, בודקים אותו, בוחרים נימוקים, ממלאים פרטים ומורידים את הטופס הרשמי כקובץ Word מוכן לחתימה. אשף הגשה, טופס ערר או התנגדות לכריתת עץ.">
 <meta name="description" content="בחרו רישיון כריתה שפתוח להשגה, מלאו את הפרטים והורידו את הטופס הרשמי מוכן לחתימה.">
@@ -52,7 +52,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--canopy);margin:3p
 .ground label.extra{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;cursor:pointer}
 
 /* ---- choosing a licence ---- */
-.intro{padding:44px 0 26px}
+.top{padding:18px 0 0}
+.top a{display:inline-block} .top img{display:block;height:88px;width:auto}
+.intro{padding:22px 0 26px}
 .intro p{font-size:19px;margin-top:14px}
 .find{margin-bottom:8px;max-width:420px}
 .find label{display:block;font-weight:500;margin-bottom:5px}
@@ -64,7 +66,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--canopy);margin:3p
 .list .when{text-align:end}
 
 /* ---- the guide ---- */
-.back{display:inline-block;margin:24px 0 18px}
+.back{display:inline-block;margin:14px 0 18px}
 .guide{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:48px;align-items:start}
 .side{position:sticky;top:20px;order:2;border-top:3px solid var(--canopy);padding-top:14px}
 .side .days{font:700 27px/1.2 var(--serif);display:block}
@@ -105,7 +107,8 @@ footer{border-top:1px solid var(--rule);margin-top:50px;padding-top:18px}
 }
 @media (max-width:600px){
   body{font-size:16px} h1{font-size:30px}
-  .intro{padding-top:30px} .intro p{font-size:17px}
+  .intro{padding-top:16px} .intro p{font-size:17px}
+  .top{padding-top:12px} .top img{height:68px}
   .list a{grid-template-columns:minmax(0,1fr) auto;padding:14px 4px}
   .list .where{grid-column:1/-1}
   .facts{grid-template-columns:100px minmax(0,1fr)}
@@ -116,6 +119,7 @@ footer{border-top:1px solid var(--rule);margin-top:50px;padding-top:18px}
 </head>
 <body>
 <div class="wrap">
+  <header class="top"><a href="https://www.rovhaifa.org/" target="_blank" rel="noopener"><img src="logo.png" alt="רוב העיר" width="145" height="88"></a></header>
   <main id="app"><noscript>הדף צריך JavaScript כדי לפעול.</noscript></main>
   <footer class="small muted">
     <p>כלי עצמאי שנבנה על <a href="https://adiofir31.github.io/haifa-tree-watch/">נתוני רישיונות הכריתה בחיפה</a>. זה אינו אתר של משרד החקלאות או של עיריית חיפה, והתוכן אינו ייעוץ משפטי. בהשגה מכריע פקיד היערות הארצי.</p>
@@ -168,7 +172,7 @@ function home(){
     <div class="find"><label for="q">חיפוש לפי רחוב או שכונה</label><input id="q" type="search" autocomplete="off"></div>
     <p class="muted small" id="n" role="status"></p>
     <ul class="list" id="list"></ul>
-    ${DATA.changed?.length?`<p class="more"><a href="#changes">בקשות שמספר העצים בהן השתנה (${DATA.changed.length})</a></p>`:""}`;
+    <p class="more">${[DATA.past_count?`<a href="#past">רישיונות שהמועד שלהם עבר (${DATA.past_count})</a>`:"", DATA.changed?.length?`<a href="#changes">בקשות שמספר העצים בהן השתנה (${DATA.changed.length})</a>`:""].filter(Boolean).join(" · ")}</p>`;
   const draw = () => {
     const q = $("q").value.trim().replace(/["'׳״]/g,"");
     const hit = open.filter(x=>(x.title+" "+x.neighborhood).replace(/["'׳״]/g,"").includes(q));
@@ -235,6 +239,101 @@ function changesPage(){
 
 /* ---------------------------------------------------------------- the guide */
 
+const factsOf = x => { const p = x.permit; return `
+          <dl class="facts">
+            <dt>${x.yeela?"מספר רישיון":"בקשה עירונית"}</dt><dd>${x.yeela?(x.licence_no?esc(x.licence_no):`לא נמצא בנתונים (בקשה ${esc(x.request_no)})`):esc(x.request_no)}</dd>
+            <dt>מבקש הרישיון</dt><dd>${esc(x.applicant)}</dd>
+            <dt>עצים לכריתה</dt><dd>${Object.entries(x.species).map(([k,v])=>`${esc(k)} (${v})`).join(", ")}</dd>
+            ${x.block?`<dt>גוש וחלקה</dt><dd>${esc(x.block)} / ${esc(x.parcel)}</dd>`:""}
+            ${p?`<dt>בקשה להיתר</dt><dd><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.id)}</a>. ${esc(p.essence)}</dd>`:""}
+            ${x.plan?`<dt>תוכנית</dt><dd><a href="${esc(x.plan.url)}" target="_blank" rel="noopener">${esc(x.plan.name)}</a> (${esc(x.plan.num)})${x.plan.status?`, ${esc(x.plan.status)}`:""}. ${x.plan.tree_doc?`בין מסמכי התוכנית בתכנון זמין: “${esc(x.plan.tree_doc)}”, נכון ל-${fmt(x.plan.checked)}.`:"המגרש נמצא בתחום התוכנית."}</dd>`:""}
+          </dl>`; };
+const historyOf = x => x.history?.length ? `<h3 class="sub">היסטוריית הבקשה</h3>${moved(x.history)
+            ? historyTable(x.history)+`<p class="small"><a href="#history-${slug(x.id)}">קישור קבוע להיסטוריה הזאת</a></p>`
+            : `<p class="small muted">אנחנו בודקים את הבקשה הזאת כל יום מאז ${fmt(x.history[0].a)}, ומספרי העצים בה לא השתנו.</p>`}` : "";
+
+/* --------------------------------------- licences whose deadline has passed */
+
+// Their data is a file of its own, fetched the first time somebody asks for one.
+let pastReady;
+const loadPast = () => pastReady ??= new Promise(ok=>{
+  if(window.PAST) return ok(PAST);
+  const s = document.createElement("script");
+  s.src = "past.js"; s.onload = () => ok(window.PAST ??= {items:[]}); s.onerror = () => { pastReady = null; ok(null); };
+  document.head.append(s);
+});
+const PAST_INTRO = () => `הדף שומר כל רישיון ${DATA.past_days} ימים אחרי המועד האחרון להשגה, כדי שאפשר יהיה לחזור אליו.`;
+
+function pastPage(P){
+  cur = null;
+  document.title = "רישיונות שהמועד שלהם עבר";
+  if(!P) return app.innerHTML = `<a class="back" href="#">לכל הרישיונות הפתוחים</a><h1 tabindex="-1">רישיונות שהמועד שלהם עבר</h1><p class="notice" style="margin-top:14px">הרשימה לא נטענה. בדקו את החיבור לאינטרנט ורעננו את הדף.</p>`;
+  const all = P.items.filter(x=>daysLeft(x)<0);
+  app.innerHTML = `
+    <a class="back" href="#">לכל הרישיונות הפתוחים</a>
+    <h1 tabindex="-1">רישיונות שהמועד שלהם עבר</h1>
+    <p style="margin:12px 0 0">על הרישיונות האלה כבר אי אפשר להגיש השגה. ${PAST_INTRO()} בכל רישיון תמצאו את הפרטים שלו, את הנימוקים שהצענו ואת השינויים שנרשמו בו.</p>
+    <div class="find" style="margin-top:26px"><label for="q">חיפוש לפי רחוב או שכונה</label><input id="q" type="search" autocomplete="off"></div>
+    <p class="muted small" id="n" role="status"></p>
+    <ul class="list" id="list"></ul>`;
+  const draw = () => {
+    const q = $("q").value.trim().replace(/["'׳״]/g,"");
+    const hit = all.filter(x=>(x.title+" "+x.neighborhood).replace(/["'׳״]/g,"").includes(q));
+    $("n").textContent = hit.length ? `${hit.length===1?"רישיון אחד":hit.length+" רישיונות"}, מהמועד האחרון שעבר ואחורה` : "לא נמצא רישיון ברחוב או בשכונה האלה.";
+    $("list").innerHTML = hit.map(x=>`<li><a href="#${slug(x.id)}">
+      <span class="where"><b>${esc(x.title)}</b><span class="muted">${esc(x.neighborhood||"")}</span>${[...tags(x), moved(x.history||[])?"מספר העצים השתנה":""].filter(Boolean).map((t,i)=>`${i||x.neighborhood?" · ":""}<span class="found">${t}</span>`).join("")}</span>
+      <span>${trees(x.fell)} לכריתה</span>
+      <span class="when"><span class="muted">המועד עבר</span><br><span class="muted small">ב-${fmt(x.appeal_last)}</span></span></a></li>`).join("");
+  };
+  $("q").oninput = draw; draw();
+}
+
+function pastGuide(x){
+  cur = null;
+  document.title = "רישיון שהמועד שלו עבר: " + x.title;
+  const filed = x.verified?.status ? `<p class="notice good"><b>על הרישיון הזה הוגשה השגה.</b> הסטטוס שלו במערכת יעלה היה “${esc(x.verified.status)}” ב-${fmt(x.verified.checked)}.</p>` : "";
+  app.innerHTML = `
+    <a class="back" href="#past">לרישיונות שהמועד שלהם עבר</a>
+    <div class="guide">
+      <aside class="side">
+        <span class="days">המועד עבר</span>
+        <span class="muted">המועד האחרון היה ${day(x.appeal_last).toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}</span>
+        <ol>${[["s1","פרטי הרישיון"],["s2","הנימוקים שהצענו"],["s3","אם הגשתם השגה"]].map(([id,t],i)=>`<li><a href="#" data-go="${id}">${i+1}. ${t}</a></li>`).join("")}</ol>
+      </aside>
+      <div>
+        <h1 tabindex="-1">הכריתה ב${esc(x.title)}</h1>
+        <p class="muted" style="margin-top:8px">${trees(x.fell)} לכריתה${x.relocate?`, ${x.relocate} להעתקה`:""}${x.preserve?`, ${x.preserve} לשימור`:""}</p>
+        <p class="notice"><b>המועד להגשת השגה עבר ב-${fmt(x.appeal_last)}.</b> אי אפשר עוד להגיש השגה על הרישיון הזה. ${PAST_INTRO()}</p>
+        ${filed}
+
+        <section class="step" id="s1"><h2>1. פרטי הרישיון</h2>
+          ${factsOf(x)}
+          <p>${x.yeela?`את מצב הרישיון היום אפשר לראות ב${YEELA}${x.licence_no?`, לפי מספר הרישיון ${esc(x.licence_no)}`:`, לפי בקשה ${esc(x.request_no)}`}.`
+            :`הבקשה מופיעה <a href="https://www3.haifa.muni.il/trees/" target="_blank" rel="noopener">ברשימת הבקשות של העירייה</a>, מספר ${esc(x.request_no)}.`} ${x.verified?.status?"אנחנו לא יודעים מה הוחלט בהשגה.":"אנחנו לא יודעים אם הוגשה השגה ומה הוחלט בה."}</p>
+          ${historyOf(x)}
+        </section>
+
+        <section class="step" id="s2"><h2>2. הנימוקים שהצענו</h2>
+          <p>אלה הנימוקים שהדף מציע לרישיון הזה לפי הנתונים של היום. הם מחושבים מחדש בכל יום, ולכן ייתכן שהם שונים במעט ממה שראיתם ביום שהגשתם.</p>
+          ${x.claims.map(c=>`<div class="ground">
+            <p style="margin:0 0 6px"><b>${esc(c.title)}</b>${c.on&&x.level!=="thin"?"":' <span class="small muted">(לא סומן מראש)</span>'}</p>
+            <p class="text">${esc(c.text)}</p>
+            ${c.note?`<p class="small muted">${esc(c.note)}</p>`:""}
+            <p class="small muted" style="margin-bottom:0">מקור: ${esc(c.sources.join("; "))}</p>
+          </div>`).join("")}
+        </section>
+
+        <section class="step" id="s3"><h2>3. אם הגשתם השגה</h2>
+          <ol class="do">
+            <li>ודאו בטלפון <a href="tel:${PHONE}" dir="ltr">${PHONE}</a> או במייל <a href="mailto:${MAIL}">${MAIL}</a> שההשגה התקבלה.</li>
+            <li>${x.yeela?"בדקו ביעלה שהרישיון הוקפא.":"בקשו אישור שהרישיון הוקפא."} לפי הנוהל, הגשת השגה מקפיאה את הרישיון עד להחלטה. אם בכל זאת התחילה כריתה, פנו למוקד העירוני 106.</li>
+            <li>אם קיבלתם מסמכים, קראו אותם והשלימו נימוקים. לפי הנוהל, ההחלטה ניתנת בתוך 21 ימים מקבלת כל המסמכים.</li>
+          </ol>
+        </section>
+      </div>
+    </div>`;
+}
+
 const STEPS = [["s1","לבדוק את הרישיון"],["s2","לבחור נימוקים"],["s3","למלא פרטים"],["s4","להוריד את הטופס"],["s5","לחתום ולשלוח"]];
 
 function guide(x){
@@ -261,14 +360,7 @@ function guide(x){
         ${n<0?`<p class="notice"><b>המועד להשגה עבר ב-${fmt(x.appeal_last)}.</b></p>`:filed+verdict}
 
         <section class="step" id="s1"><h2>1. לבדוק את הרישיון</h2>
-          <dl class="facts">
-            <dt>${x.yeela?"מספר רישיון":"בקשה עירונית"}</dt><dd>${x.yeela?(x.licence_no?esc(x.licence_no):`לא נמצא בנתונים (בקשה ${esc(x.request_no)})`):esc(x.request_no)}</dd>
-            <dt>מבקש הרישיון</dt><dd>${esc(x.applicant)}</dd>
-            <dt>עצים לכריתה</dt><dd>${Object.entries(x.species).map(([k,v])=>`${esc(k)} (${v})`).join(", ")}</dd>
-            ${x.block?`<dt>גוש וחלקה</dt><dd>${esc(x.block)} / ${esc(x.parcel)}</dd>`:""}
-            ${p?`<dt>בקשה להיתר</dt><dd><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.id)}</a>. ${esc(p.essence)}</dd>`:""}
-            ${x.plan?`<dt>תוכנית</dt><dd><a href="${esc(x.plan.url)}" target="_blank" rel="noopener">${esc(x.plan.name)}</a> (${esc(x.plan.num)})${x.plan.status?`, ${esc(x.plan.status)}`:""}. ${x.plan.tree_doc?`בין מסמכי התוכנית בתכנון זמין: “${esc(x.plan.tree_doc)}”, נכון ל-${fmt(x.plan.checked)}.`:"המגרש נמצא בתחום התוכנית."}</dd>`:""}
-          </dl>
+          ${factsOf(x)}
           <ol class="do">
             <li>${x.yeela?`פתחו את ${YEELA}, ${x.licence_no?`חפשו את רישיון ${esc(x.licence_no)}`:`מצאו את בקשה ${esc(x.request_no)} ברשימה של חיפה`} וודאו שהוא פתוח להשגה ושמספר העצים זהה לזה שכאן.`
               :`מצאו את בקשה ${esc(x.request_no)} <a href="https://www3.haifa.muni.il/trees/" target="_blank" rel="noopener">ברשימת הבקשות של העירייה</a>, וודאו שהמועד ומספר העצים זהים לאלה שכאן.`}${x.verified?` <span class="muted">בדקנו את זה ב-${fmt(x.verified.checked)}${x.verified.status?`: המספרים והמועד תואמים, והסטטוס הוא “${esc(x.verified.status)}”.`:" והכול תאם."}</span>`:""}</li>
@@ -277,9 +369,7 @@ function guide(x){
               : x.claims.some(c=>c.id==="survey") ? `<li>חפשו את סקר העצים ${p?`ב<a href="${esc(p.url)}" target="_blank" rel="noopener">תיק ההיתר</a>`:'ב<a href="https://haifa.complot.co.il/" target="_blank" rel="noopener">אתר מינהל ההנדסה</a>'}${x.plan?` וב<a href="${esc(x.plan.url)}" target="_blank" rel="noopener">דף התוכנית בתכנון זמין</a>`:""}. פתחו גם את הגרמושקה, כי הסקר יכול להיות מסומן עליה. אם הוא לא מופיע, זו סיבה מוצדקת להגיש השגה.${!x.plan&&x.located?` בתכנון זמין לא מצאנו תוכנית נקודתית למגרש הזה, נכון ל-${fmt(DATA.plans_as_of)}.`:""}</li>` : ""}
             <li>צלמו את העצים מהרחוב: תמונה כללית ותמונה קרובה של כל עץ. התמונות יצורפו להשגה.</li>
           </ol>
-          ${x.history?.length ? `<h3 class="sub">היסטוריית הבקשה</h3>${moved(x.history)
-            ? historyTable(x.history)+`<p class="small"><a href="#history-${slug(x.id)}">קישור קבוע להיסטוריה הזאת</a></p>`
-            : `<p class="small muted">אנחנו בודקים את הבקשה הזאת כל יום מאז ${fmt(x.history[0].a)}, ומספרי העצים בה לא השתנו.</p>`}` : ""}
+          ${historyOf(x)}
         </section>
 
         <section class="step" id="s2"><h2>2. לבחור נימוקים</h2>
@@ -576,13 +666,27 @@ app.addEventListener("click", e=>{
 });
 addEventListener("beforeunload", e=>{ if(dirty) e.preventDefault(); });
 
+const GONE = '<p class="notice"><b>הרישיון שחיפשתם כבר לא פתוח להשגה.</b> אלה הרישיונות שפתוחים עכשיו.</p>';
 function route(){
   const id = slug(decodeURIComponent(location.hash.slice(1))), x = DATA.items.find(i=>slug(i.id)===id);
   const m = (DATA.changed||[]).find(m=>"history-"+slug(m.id)===id);
+  const shown = () => { scrollTo(0,0); app.querySelector("h1").focus({preventScroll:true}); };
   if(id==="changes") return changesPage();
   if(m) return historyPage(m);
-  x ? guide(x) : home();
-  if(id && !x) app.querySelector(".intro").insertAdjacentHTML("afterend",'<p class="notice"><b>הרישיון שחיפשתם כבר לא פתוח להשגה.</b> אלה הרישיונות שפתוחים עכשיו.</p>');
+  if(x && daysLeft(x)>=0) return guide(x);
+  if(x) return pastGuide(x);                    // its day passed since the data was built
+  if(id==="past" || id && DATA.past_count){
+    if(!window.PAST) app.innerHTML = '<h1 tabindex="-1">טוען…</h1>';
+    return loadPast().then(P=>{
+      if(slug(decodeURIComponent(location.hash.slice(1)))!==id) return;      // the reader moved on
+      const old = P?.items.find(i=>slug(i.id)===id);
+      if(id==="past") pastPage(P); else if(old) pastGuide(old);
+      else { home(); app.querySelector(".intro").insertAdjacentHTML("afterend", GONE); }
+      shown();
+    });
+  }
+  home();
+  if(id) app.querySelector(".intro").insertAdjacentHTML("afterend", GONE);
 }
 addEventListener("hashchange", ()=>{ route(); scrollTo(0,0); app.querySelector("h1").focus({preventScroll:true}); });
 $("asof").textContent = `הרישיונות עודכנו ב-${fmt(DATA.licences_as_of)}. ההשגות נוסחו לפי פקודת היערות ונוהל פקיד היערות מ-2019.`;
